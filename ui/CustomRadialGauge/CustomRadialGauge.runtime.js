@@ -24,14 +24,18 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
     var ARC_RADIUS    = 105;   // center-line radius of the arc band
     var ARC_THICKNESS = 16;
     var NEEDLE_LENGTH = 80;
-    var NEEDLE_BASE   = 8;     // half-width of needle base
+    var NEEDLE_BASE   = 6;     // half-width of needle base
     var TICK_INNER    = ARC_RADIUS + ARC_THICKNESS / 2 + 4;
     var TICK_OUTER    = TICK_INNER + 10;
     var LABEL_RADIUS  = TICK_OUTER + 14;
     var MARKER_RADIUS = ARC_RADIUS + ARC_THICKNESS / 2 + 20; // triangle tip radius
-    var START_DEG     = -120;  // gauge start angle (degrees, 0 = right)
-    var END_DEG       = 120;   // gauge end angle
-    var TOTAL_DEG     = END_DEG - START_DEG; // 240°
+    var SWEEP_DEG     = 240;   // total arc sweep, in degrees
+
+    // Flat-modern palette for the needle, target marker, and center hub
+    var NEEDLE_COLOR   = '#3a3f47';
+    var TARGET_COLOR   = '#2f80ed';
+    var HUB_FILL       = '#3a3f47';
+    var HUB_RING       = '#ffffff';
 
     // -----------------------------------------------------------------------
     // Helpers
@@ -48,11 +52,25 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
         return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
     }
 
+    /**
+     * Current gauge start/end angles, derived from the Rotation property.
+     * Rotation is the compass direction (0-360°, 0 = right/3 o'clock,
+     * clockwise) that the middle of the arc points toward. Default 270°
+     * points the arc's peak straight up (classic speedometer look).
+     */
+    function getAngleRange() {
+        var rotation = parseFloat(me.getProperty('Rotation'));
+        if (isNaN(rotation)) rotation = 270;
+        var half = SWEEP_DEG / 2;
+        return { start: rotation - half, end: rotation + half };
+    }
+
     /** Map a value within [min,max] to a gauge angle in degrees */
     function valueToAngle(val, min, max) {
+        var range = getAngleRange();
         var ratio = (val - min) / (max - min);
         ratio = Math.max(0, Math.min(1, ratio));
-        return START_DEG + ratio * TOTAL_DEG;
+        return range.start + ratio * SWEEP_DEG;
     }
 
     /**
@@ -98,7 +116,7 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
      * Build an SVG arc path between two angles.
      * Returns a <path> element (no fill, stroked).
      */
-    function makeArcPath(cx, cy, r, startDeg, endDeg, color, strokeWidth) {
+    function makeArcPath(cx, cy, r, startDeg, endDeg, color, strokeWidth, className) {
         var s = polarPoint(cx, cy, r, startDeg);
         var e = polarPoint(cx, cy, r, endDeg);
         var largeArc = (endDeg - startDeg > 180) ? 1 : 0;
@@ -106,13 +124,15 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
             'M', s.x, s.y,
             'A', r, r, 0, largeArc, 1, e.x, e.y
         ].join(' ');
-        return svgElem('path', {
+        var attrs = {
             d: d,
             fill: 'none',
             stroke: color,
             'stroke-width': strokeWidth,
             'stroke-linecap': 'butt'
-        });
+        };
+        if (className) attrs['class'] = className;
+        return svgElem('path', attrs);
     }
 
     /**
@@ -121,7 +141,7 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
      */
     function buildNeedlePoints(angleDeg) {
         var tip  = polarPoint(CX, CY, NEEDLE_LENGTH, angleDeg);
-        var base = polarPoint(CX, CY, -14, angleDeg); // small tail
+        var base = polarPoint(CX, CY, -10, angleDeg); // small tail
         var left  = polarPoint(CX, CY, NEEDLE_BASE, angleDeg - 90);
         var right = polarPoint(CX, CY, NEEDLE_BASE, angleDeg + 90);
         return [
@@ -160,7 +180,7 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
         var c1     = me.getProperty('Zone1Color')  || '#ff3b30';
         var c2     = me.getProperty('Zone2Color')  || '#ffcc00';
         var c3     = me.getProperty('Zone3Color')  || '#34c759';
-        var tc     = me.getProperty('TextColor')   || '#FFFFFF';
+        var tc     = me.getProperty('TextColor')   || '#33383f';
         var fmt    = me.getProperty('ValueFormat') || 'K';
         var actual = parseFloat(me.getProperty('ActualValue'))  || 0;
         var target = parseFloat(me.getProperty('TargetValue'))  || 0;
@@ -169,6 +189,7 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
         z1 = Math.min(Math.max(z1, min), max);
         z2 = Math.min(Math.max(z2, min), max);
 
+        var range = getAngleRange();
         var angZ1 = valueToAngle(z1, min, max);
         var angZ2 = valueToAngle(z2, min, max);
 
@@ -183,13 +204,20 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
 
         // ---- Background cap (round end at start/end of full arc) --------
         // Thin invisible arc to force correct bounding — not rendered
-        var bgArc = makeArcPath(CX, CY, ARC_RADIUS, START_DEG, END_DEG, 'transparent', ARC_THICKNESS + 2);
+        var bgArc = makeArcPath(CX, CY, ARC_RADIUS, range.start, range.end, 'transparent', ARC_THICKNESS + 2);
         svgEl.appendChild(bgArc);
 
         // ---- Color zone arcs -------------------------------------------
-        svgEl.appendChild(makeArcPath(CX, CY, ARC_RADIUS, START_DEG, angZ1, c1, ARC_THICKNESS));
-        svgEl.appendChild(makeArcPath(CX, CY, ARC_RADIUS, angZ1,     angZ2, c2, ARC_THICKNESS));
-        svgEl.appendChild(makeArcPath(CX, CY, ARC_RADIUS, angZ2,     END_DEG, c3, ARC_THICKNESS));
+        svgEl.appendChild(makeArcPath(CX, CY, ARC_RADIUS, range.start, angZ1,     c1, ARC_THICKNESS, 'crg-zone1'));
+        svgEl.appendChild(makeArcPath(CX, CY, ARC_RADIUS, angZ1,       angZ2,     c2, ARC_THICKNESS, 'crg-zone2'));
+        svgEl.appendChild(makeArcPath(CX, CY, ARC_RADIUS, angZ2,       range.end, c3, ARC_THICKNESS, 'crg-zone3'));
+
+        // ---- Rounded caps at the two true ends of the arc (flat-modern polish) ----
+        var capR = ARC_THICKNESS / 2;
+        var startCap = polarPoint(CX, CY, ARC_RADIUS, range.start);
+        var endCap   = polarPoint(CX, CY, ARC_RADIUS, range.end);
+        svgEl.appendChild(svgElem('circle', { cx: startCap.x, cy: startCap.y, r: capR, fill: c1, 'class': 'crg-zone1-cap' }));
+        svgEl.appendChild(svgElem('circle', { cx: endCap.x,   cy: endCap.y,   r: capR, fill: c3, 'class': 'crg-zone3-cap' }));
 
         // ---- Tick marks and labels ------------------------------------
         var numTicks = 8; // one per major interval (0,1K…8K for default)
@@ -204,7 +232,8 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
                 x2: p2.x, y2: p2.y,
                 stroke: tc,
                 'stroke-width': 1.5,
-                'stroke-linecap': 'round'
+                'stroke-linecap': 'round',
+                'class': 'crg-tick-major'
             });
             svgEl.appendChild(tickLine);
 
@@ -218,7 +247,8 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
                 fill: tc,
                 'font-size': '9',
                 'font-family': 'Arial, sans-serif',
-                'font-weight': '500'
+                'font-weight': '500',
+                'class': 'crg-tick-label'
             });
             label.textContent = formatValue(tickVal, fmt);
             svgEl.appendChild(label);
@@ -235,7 +265,8 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
                         x2: mp2.x, y2: mp2.y,
                         stroke: tc,
                         'stroke-width': 0.8,
-                        opacity: '0.6'
+                        opacity: '0.6',
+                        'class': 'crg-tick-minor'
                     }));
                 }
             }
@@ -245,7 +276,7 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
         var tAng = valueToAngle(target, min, max);
         targetMarker = svgElem('polygon', {
             points: buildTargetMarkerPoints(tAng),
-            fill: '#ff3b30',
+            fill: TARGET_COLOR,
             'class': 'crg-target-marker'
         });
         svgEl.appendChild(targetMarker);
@@ -254,17 +285,21 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
         var nAng = valueToAngle(actual, min, max);
         needleEl = svgElem('polygon', {
             points: buildNeedlePoints(nAng),
-            fill: '#ff3b30',
+            fill: NEEDLE_COLOR,
             'class': 'crg-needle'
         });
         svgEl.appendChild(needleEl);
 
-        // Needle center cap
+        // Needle center hub — flat two-tone cap
         svgEl.appendChild(svgElem('circle', {
-            cx: CX, cy: CY, r: 7,
-            fill: '#cc0000',
-            stroke: '#ff6666',
-            'stroke-width': '1.5'
+            cx: CX, cy: CY, r: 9,
+            fill: HUB_RING,
+            'class': 'crg-hub-ring'
+        }));
+        svgEl.appendChild(svgElem('circle', {
+            cx: CX, cy: CY, r: 5.5,
+            fill: HUB_FILL,
+            'class': 'crg-hub-fill'
         }));
 
         // ---- Center text -----------------------------------------------
@@ -292,7 +327,8 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
             'font-family': 'Arial, sans-serif',
             'font-weight': '600',
             'letter-spacing': '1',
-            opacity: '0.75'
+            opacity: '0.75',
+            'class': 'crg-actual-label'
         });
         actualLabel.textContent = 'ACTUAL';
         svgEl.appendChild(actualLabel);
@@ -326,7 +362,7 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
     // Widget lifecycle — afterRender
     // -----------------------------------------------------------------------
     this.afterRender = function () {
-        var container = me.domElement.find('.crg-container')[0];
+        var container = document.getElementById(me.jqElementId);
         if (!container) return;
         buildGauge(container);
     };
@@ -387,8 +423,9 @@ TW.Runtime.Widgets.CustomRadialGauge = function () {
             case 'Zone2Color':
             case 'Zone3Color':
             case 'TextColor':
-            case 'ValueFormat': {
-                var container = me.domElement.find('.crg-container')[0];
+            case 'ValueFormat':
+            case 'Rotation': {
+                var container = document.getElementById(me.jqElementId);
                 if (!container) break;
                 // Reset references
                 svgEl = null; needleEl = null; targetMarker = null;

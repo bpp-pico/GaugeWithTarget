@@ -46,10 +46,11 @@ GaugeWithTarget/
 | `Zone1Color` | STRING | `#ff3b30` | — | Color for Zone 1 |
 | `Zone2Color` | STRING | `#ffcc00` | — | Color for Zone 2 |
 | `Zone3Color` | STRING | `#34c759` | — | Color for Zone 3 |
-| `TextColor` | STRING | `#FFFFFF` | — | Color for all text (labels, values, target) |
+| `TextColor` | STRING | `#33383f` | — | Color for all text (labels, values, target) |
 | `ValueFormat` | STRING | `K` | — | Suffix for value formatting (see table below) |
-| `Width` | NUMBER | `300` | — | Widget width in pixels |
-| `Height` | NUMBER | `300` | — | Widget height in pixels |
+| `Rotation` | NUMBER | `270` | — | Compass direction (0-360°, 0 = right/3 o'clock, clockwise) the arc's peak points toward. `270` = classic speedometer look (peak up, gap at bottom) |
+
+Widget width/height are managed by ThingWorx's built-in bounding-box (resize handles in Composer) — do not redeclare `Width`/`Height` as custom properties, as this collides with the reserved internal sizing mechanism and breaks rendering.
 
 ### ValueFormat Reference
 
@@ -102,6 +103,40 @@ Thing Service → Mashup Data → ActualValue (binding target)
 
 ---
 
+## Custom CSS Hooks (Mashup "Custom CSS" tab)
+
+Every meaningful element in the rendered SVG carries a class name, so you can restyle the
+gauge per-mashup from the Mashup editor's **Custom CSS** tab — no need to edit the extension
+source or reimport anything. A plain class selector is enough to win: SVG presentation
+attributes (like the `fill` this widget sets in code) always lose to any CSS rule, so
+`!important` is not required.
+
+| Class | Element | Notes |
+|---|---|---|
+| `.crg-zone1` / `.crg-zone2` / `.crg-zone3` | Color zone arc segments | Overrides `Zone1Color`/`Zone2Color`/`Zone3Color` visually |
+| `.crg-zone1-cap` / `.crg-zone3-cap` | Rounded end caps at the two true ends of the arc | Keep in sync with the zone colors above |
+| `.crg-tick-major` | Major tick lines (with labels) | |
+| `.crg-tick-minor` | Minor tick lines (2 per interval) | |
+| `.crg-tick-label` | Tick value text | |
+| `.crg-needle` | The needle polygon | Default fill `#3a3f47`; has a drop-shadow via `.crg-needle` in `runtime.css` |
+| `.crg-hub-ring` / `.crg-hub-fill` | Center pivot cap (outer ring / inner dot) | |
+| `.crg-target-marker` | Target triangle marker | Default fill `#2f80ed` |
+| `.crg-actual-value` | Large center "actual value" text | |
+| `.crg-actual-label` | "ACTUAL" sub-label | |
+| `.crg-target-text` | "TARGET: x" sub-label | |
+| `.crg-svg` | Root `<svg>` element | |
+| `.crg-container` | Outer widget container div | |
+
+Example — override the needle and target marker colors per-mashup:
+
+```css
+.crg-needle        { fill: #e63946; }
+.crg-target-marker { fill: #ffb703; }
+.crg-hub-fill       { fill: #e63946; }
+```
+
+---
+
 ## Visual Layout
 
 ```
@@ -125,7 +160,7 @@ Thing Service → Mashup Data → ActualValue (binding target)
 ## Technical Notes
 
 - **SVG viewBox**: `0 0 300 300` with `width/height: 100%` — scales to any container size.
-- **Gauge angles**: `START_DEG = -120°`, `END_DEG = +120°` (0° = 3 o'clock, clockwise). Total sweep = 240°.
+- **Gauge angles**: total sweep is fixed at 240°, centered on the `Rotation` property (0-360°, 0 = 3 o'clock, clockwise; default `270` = straight up).
 - **Arc geometry**: center-line radius `105px`, thickness `16px`.
 - **Update strategy**: `updateProperty` performs surgical SVG attribute updates for `ActualValue` and `TargetValue`. Structural property changes (zones, colors, format) trigger a full redraw.
 - **No external dependencies**: pure browser APIs only — no D3, jQuery, or React.

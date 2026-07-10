@@ -1,9 +1,8 @@
 var TW = (typeof TW !== 'undefined') ? TW : {};
-TW.ide = TW.ide || {};
-TW.ide.Widgets = TW.ide.Widgets || {};
-console.log('[CustomRadialGauge] ide.js executing. TW.ide.Widgets exists:', typeof TW.ide.Widgets);
+TW.IDE = TW.IDE || {};
+TW.IDE.Widgets = TW.IDE.Widgets || {};
 
-TW.ide.Widgets.CustomRadialGauge = function () {
+TW.IDE.Widgets.CustomRadialGauge = function () {
 
     this.widgetProperties = function () {
         return {
@@ -12,8 +11,6 @@ TW.ide.Widgets.CustomRadialGauge = function () {
             category    : ['Common'],
             supportsAutoResize: true,
             properties  : {
-                Width       : { defaultValue: 300,       isVisible: true,        baseType: 'NUMBER' },
-                Height      : { defaultValue: 300,       isVisible: true,        baseType: 'NUMBER' },
                 ActualValue : { defaultValue: 0,         isBindingTarget: true,  baseType: 'NUMBER' },
                 TargetValue : { defaultValue: 0,         isBindingTarget: true,  baseType: 'NUMBER' },
                 MinValue    : { defaultValue: 0,                                 baseType: 'NUMBER' },
@@ -23,8 +20,9 @@ TW.ide.Widgets.CustomRadialGauge = function () {
                 Zone1Color  : { defaultValue: '#ff3b30',                         baseType: 'STRING' },
                 Zone2Color  : { defaultValue: '#ffcc00',                         baseType: 'STRING' },
                 Zone3Color  : { defaultValue: '#34c759',                         baseType: 'STRING' },
-                TextColor   : { defaultValue: '#FFFFFF',                         baseType: 'STRING' },
-                ValueFormat : { defaultValue: 'K',                               baseType: 'STRING' }
+                TextColor   : { defaultValue: '#33383f',                         baseType: 'STRING' },
+                ValueFormat : { defaultValue: 'K',                               baseType: 'STRING' },
+                Rotation    : { defaultValue: 270,                               baseType: 'NUMBER' }
             }
         };
     };

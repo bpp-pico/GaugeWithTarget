@@ -16,6 +16,8 @@
     overflow: visible;
     width: 100%;
     height: 100%;
+    min-width: 150px;
+    min-height: 150px;
     display: block;
     box-sizing: border-box;
 }
@@ -28,10 +30,10 @@
     overflow: visible;
 }
 
-/* Smooth transitions for needle and target marker on data updates      */
+/* Soft flat-modern shadow for the needle and target marker             */
 .crg-needle,
 .crg-target-marker {
-    transition: d 0.4s ease;      /* Not all browsers support `d` transition */
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
 }
 
 /* Accessible: hide SVG from screen readers (purely decorative gauge)  */
