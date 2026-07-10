@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Entities>
+
+  <ExtensionPackages>
+    <ExtensionPackage name="CustomRadialGauge"
+                      description="Custom Radial Gauge widget with target marker and color zones"
+                      vendor="Custom"
+                      packageVersion="1.0.0"
+                      minimumThingWorxVersion="9.0.0"
+                      haCompatible="true" />
+  </ExtensionPackages>
+
+  <Widgets>
+    <Widget name="CustomRadialGauge">
+      <UIResources>
+        <FileResource type="CSS" file="CustomRadialGauge.ide.css"     description="" isDevelopment="true"  isRuntime="true" />
+        <FileResource type="JS"  file="CustomRadialGauge.ide.js"      description="" isDevelopment="true"  isRuntime="true" />
+        <FileResource type="CSS" file="CustomRadialGauge.runtime.css" description="" isDevelopment="false" isRuntime="true"  />
+        <FileResource type="JS"  file="CustomRadialGauge.runtime.js"  description="" isDevelopment="false" isRuntime="true"  />
+      </UIResources>
+    </Widget>
+  </Widgets>
+
+</Entities>

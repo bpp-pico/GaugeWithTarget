@@ -1,0 +1,40 @@
+/* ==========================================================================
+   CustomRadialGauge — Runtime styles
+   ========================================================================== */
+
+/* The widget root must be fully transparent so the Mashup background
+   shows through without any interference.                              */
+.crg-container,
+.widget-content.crg-container {
+    background-color: transparent !important;
+    background-image: none        !important;
+    border: none                  !important;
+    box-shadow: none              !important;
+    outline: none                 !important;
+    padding: 0                    !important;
+    margin: 0                     !important;
+    overflow: visible;
+    width: 100%;
+    height: 100%;
+    display: block;
+    box-sizing: border-box;
+}
+
+/* SVG stretches to fill the container while keeping its aspect ratio  */
+.crg-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* Smooth transitions for needle and target marker on data updates      */
+.crg-needle,
+.crg-target-marker {
+    transition: d 0.4s ease;      /* Not all browsers support `d` transition */
+}
+
+/* Accessible: hide SVG from screen readers (purely decorative gauge)  */
+.crg-svg {
+    aria-hidden: true;
+}
